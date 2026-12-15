@@ -4,9 +4,9 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+type YoloVersion = "YOLOv1" | "YOLOv5" | "YOLOv8" | "YOLO11" | "YOLO26";
+
 type YoloInfo = {
-  year: string;
-  type: "IMPLEMENTED" | "REFERENCE";
   description: string;
   backbone: string;
   neck: string;
@@ -14,10 +14,16 @@ type YoloInfo = {
   image: string;
 };
 
-const yoloData: Record<string, YoloInfo> = {
+const yoloVersions: YoloVersion[] = [
+  "YOLOv1",
+  "YOLOv5",
+  "YOLOv8",
+  "YOLO11",
+  "YOLO26",
+];
+
+const yoloData: Record<YoloVersion, YoloInfo> = {
   YOLOv1: {
-    year: "2015",
-    type: "IMPLEMENTED",
     description:
       "The original YOLO formulation treated object detection as a single regression problem, establishing the foundation for real-time single-stage detection.",
     backbone: "Darknet-24",
@@ -26,42 +32,7 @@ const yoloData: Record<string, YoloInfo> = {
     image: "/yolo/yolo-v1.png",
   },
 
-  YOLOv2: {
-    year: "2016",
-    type: "IMPLEMENTED",
-    description:
-      "YOLOv2 improved the original system with batch normalization, anchor boxes, higher-resolution training and multi-scale training.",
-    backbone: "Darknet-19",
-    neck: "Passthrough",
-    head: "Anchor-based Detection Head",
-    image: "/yolo/yolo-v2.jpg",
-  },
-
-  YOLOv3: {
-    year: "2018",
-    type: "IMPLEMENTED",
-    description:
-      "YOLOv3 introduced a deeper Darknet-53 backbone and predictions at multiple scales to improve detection across different object sizes.",
-    backbone: "Darknet-53",
-    neck: "FPN-style",
-    head: "Multi-scale Detection Head",
-    image: "/yolo/yolo-v3.webp",
-  },
-
-  YOLOv4: {
-    year: "2020",
-    type: "REFERENCE",
-    description:
-      "YOLOv4 focused heavily on improving detection accuracy and training efficiency through a combination of architectural and training techniques.",
-    backbone: "CSPDarknet53",
-    neck: "SPP + PAN",
-    head: "YOLO Detection Head",
-    image: "/yolo/yolo-v4.jpg",
-  },
-
   YOLOv5: {
-    year: "2020",
-    type: "REFERENCE",
     description:
       "YOLOv5 became a highly practical PyTorch-based implementation widely used for real-time object detection experiments and applications.",
     backbone: "CSP-based",
@@ -70,31 +41,7 @@ const yoloData: Record<string, YoloInfo> = {
     image: "/yolo/yolo-v5.png",
   },
 
-  YOLOv6: {
-    year: "2022",
-    type: "REFERENCE",
-    description:
-      "YOLOv6 was designed with strong emphasis on industrial deployment, inference efficiency and practical real-time performance.",
-    backbone: "EfficientRep",
-    neck: "Rep-PAN",
-    head: "Efficient Decoupled Head",
-    image: "/yolo/yolo-v6.png",
-  },
-
-  YOLOv7: {
-    year: "2022",
-    type: "IMPLEMENTED",
-    description:
-      "YOLOv7 introduced architectural and training improvements aimed at maximizing real-time detection performance.",
-    backbone: "E-ELAN",
-    neck: "PAN",
-    head: "YOLO Detection Head",
-    image: "/yolo/yolo-v7.jpg",
-  },
-
   YOLOv8: {
-    year: "2023",
-    type: "IMPLEMENTED",
     description:
       "YOLOv8 modernized the YOLO design with an anchor-free detection approach and an updated C2f-based architecture.",
     backbone: "C2f-based Backbone",
@@ -103,31 +50,7 @@ const yoloData: Record<string, YoloInfo> = {
     image: "/yolo/yolo-v8.jpeg",
   },
 
-  YOLOv9: {
-    year: "2024",
-    type: "IMPLEMENTED",
-    description:
-      "YOLOv9 introduced GELAN and Programmable Gradient Information to improve feature learning and information flow through the network.",
-    backbone: "GELAN",
-    neck: "GELAN-based Feature Aggregation",
-    head: "Detection Head",
-    image: "/yolo/yolo-v9.jpg",
-  },
-
-  YOLOv10: {
-    year: "2024",
-    type: "IMPLEMENTED",
-    description:
-      "YOLOv10 explored end-to-end object detection with a focus on reducing post-processing overhead and enabling NMS-free inference.",
-    backbone: "YOLO-based Backbone",
-    neck: "PAN-style",
-    head: "End-to-End Detection Head",
-    image: "/yolo/yolo-v10.jpg",
-  },
-
   YOLO11: {
-    year: "2024",
-    type: "IMPLEMENTED",
     description:
       "YOLO11 continued improving the accuracy-efficiency tradeoff with updated feature extraction and aggregation components.",
     backbone: "C3k2-based",
@@ -136,20 +59,7 @@ const yoloData: Record<string, YoloInfo> = {
     image: "/yolo/yolo-11.jpg",
   },
 
-  YOLO12: {
-    year: "2025",
-    type: "IMPLEMENTED",
-    description:
-      "YOLO12 explores attention-centric improvements for real-time object detection while maintaining efficient inference.",
-    backbone: "Attention-enhanced",
-    neck: "Feature Aggregation",
-    head: "Detection Head",
-    image: "/yolo/yolo-12.jpg",
-  },
-
   YOLO26: {
-    year: "2026",
-    type: "IMPLEMENTED",
     description:
       "YOLO26 represents the current endpoint of this architecture study, extending the evolution toward modern end-to-end real-time detection.",
     backbone: "Modern YOLO Backbone",
@@ -159,13 +69,11 @@ const yoloData: Record<string, YoloInfo> = {
   },
 };
 
-const yoloVersions = Object.keys(yoloData);
-
 export default function YoloTimeline() {
   const timelineRef = useRef<HTMLDivElement>(null);
 
   const [selectedVersion, setSelectedVersion] =
-    useState<string | null>(null);
+    useState<YoloVersion | null>(null);
 
   // Convert vertical wheel input into horizontal timeline scrolling.
   useEffect(() => {
@@ -249,7 +157,7 @@ export default function YoloTimeline() {
       />
 
       <div className="mx-auto max-w-7xl">
-        {/* Section heading — simplified */}
+        {/* Section heading */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -289,6 +197,7 @@ export default function YoloTimeline() {
               px-2
               pb-10
               pt-10
+              xl:justify-between
               [scrollbar-width:none]
               [&::-webkit-scrollbar]:hidden
             "
@@ -419,32 +328,12 @@ export default function YoloTimeline() {
                     />
 
                     <div className="relative z-10 flex h-full flex-col">
-                      <div className="font-mono text-[10px] text-white/40">
-                        {String(index + 1).padStart(2, "0")}
-                      </div>
-
-                      <div className="mt-2 font-mono text-sm font-semibold text-white/95">
+                      <div className="mt-1 font-mono text-base font-semibold text-white/95">
                         {version}
                       </div>
 
-                      <div
-                        className={`
-                          mt-2
-                          font-mono
-                          text-[9px]
-                          tracking-[0.08em]
-                          ${
-                            data.type === "IMPLEMENTED"
-                              ? "text-blue-300/90"
-                              : "text-cyan-200/70"
-                          }
-                        `}
-                      >
-                        {data.type}
-                      </div>
-
-                      <div className="mt-1 font-mono text-[9px] text-white/40">
-                        {data.year}
+                      <div className="mt-2 font-mono text-[10px] leading-4 text-white/50">
+                        {data.backbone}
                       </div>
 
                       <div className="mt-auto pt-2 font-mono text-[8px] tracking-[0.04em] text-blue-200/0 transition-colors duration-300 group-hover:text-blue-200/90">
@@ -458,7 +347,7 @@ export default function YoloTimeline() {
           </div>
         </div>
 
-        {/* Bottom statement — secondary label removed */}
+        {/* Bottom statement */}
         <div className="mt-10 border-t border-white/10 pt-8">
           <p className="max-w-2xl font-mono text-sm leading-6 text-white/50">
             Not just using detection models — understanding how the
@@ -525,29 +414,9 @@ export default function YoloTimeline() {
                   <>
                     {/* Modal header */}
                     <div className="flex items-start justify-between gap-6">
-                      <div>
-                        <p
-                          className={`
-                            font-mono
-                            text-xs
-                            ${
-                              data.type === "IMPLEMENTED"
-                                ? "text-blue-400"
-                                : "text-cyan-300"
-                            }
-                          `}
-                        >
-                          {data.type}
-                        </p>
-
-                        <h3 className="mt-2 font-mono text-3xl font-bold sm:text-4xl">
-                          {selectedVersion}
-                        </h3>
-
-                        <p className="mt-2 font-mono text-sm text-white/40">
-                          {data.year}
-                        </p>
-                      </div>
+                      <h3 className="font-mono text-3xl font-bold sm:text-4xl">
+                        {selectedVersion}
+                      </h3>
 
                       <button
                         type="button"

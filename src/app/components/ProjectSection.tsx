@@ -1,301 +1,217 @@
-
 "use client";
 
-import Image from "next/image";
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from "motion/react";
-import type { MouseEvent } from "react";
-
+import { motion } from "motion/react";
+import ProjectVisual from "./ProjectVisual";
 import Reveal from "./Reveal";
 
-const projects = [
+type ProjectMetric = {
+  value: string;
+  label: string;
+};
+
+type ProjectItem = {
+  category: string;
+  title: string;
+  subtitle: string;
+  videoSrc: string;
+  posterSrc: string;
+  feedLabel: string;
+  description: string;
+  metrics: ProjectMetric[];
+  highlights: string[];
+  technologies: string[];
+  github: string;
+};
+
+const projects: ProjectItem[] = [
   {
-    number: "01",
-    category: "AUTONOMOUS VISION",
-    title: "AeroDrop-Tracker",
-    image: "/images/aerodrop.png",
+    category: "INDUSTRIAL SAFETY & EDGE AI",
+    title: "SafeZone AI",
+    subtitle: "Real-Time Industrial Worker Safety & Hazard Detection System",
+    videoSrc: "/videos/safezone-ai.mp4",
+    posterSrc: "/images/worker-safety.jpeg",
+    feedLabel: "LIVE_PIPELINE // ONNX + YOLO26N-POSE",
     description:
-      "An AI-powered drone vision system for real-time aerial target detection, X/Y spatial offset calculation, and stable target lock-on.",
-    features: [
-      "Aerial target detection",
-      "Spatial offset calculation",
-      "5-frame lock-on stability",
+      "Dual-model industrial vision pipeline pairing a fine-tuned YOLOv8n PPE/hazard detector with YOLO26n-Pose for anatomical keypoint gating, geofencing, and kinematic fall detection.",
+    metrics: [
+      { value: "97.0%", label: "mAP@50" },
+      { value: "3.1 ms", label: "T4 Inference" },
+      { value: "-72%", label: "INT8 Size" },
     ],
-    technologies: ["COMPUTER VISION", "PYTHON", "AI"],
-    github: "https://github.com/zakwanmunawar/AeroDrop-Tracker",
+    highlights: [
+      "Trained a 3-class YOLOv8n detector (3.0M params, 2,562 images) to 97.0% mAP@50, 96.5% precision, and 94.6% recall, paired with YOLO26n-Pose for anatomical PPE validation and >55° torso fall detection.",
+      "Added real-time image conditioning with Pillow luminance profiling, OpenCV LAB-space CLAHE for low-light frames, and scikit-image Laplacian variance blur gating.",
+      "Exported to TensorRT FP16 and dynamic INT8, served via an async FastAPI WebSocket + GStreamer appsink backend with ByteTrack debouncing, SQLite audit logs, and a Dockerized React console.",
+    ],
+    technologies: [
+      "YOLOv8n",
+      "YOLO26n-Pose",
+      "ONNX Runtime",
+      "TensorRT",
+      "ByteTrack",
+      "OpenCV",
+      "scikit-image",
+      "FastAPI",
+      "React",
+      "GStreamer",
+      "Docker",
+    ],
+    github: "https://github.com/zakwanmunawar/safezoneAI",
   },
   {
-    number: "02",
-    category: "INDUSTRIAL SAFETY",
-    title: "Worker Safety System",
-    image: "/images/worker-safety.jpeg",
+    category: "AUTONOMOUS AERIAL VISION",
+    title: "AeroDrop",
+    subtitle: "Vision-Guided Autonomous Aerial Medical Logistics System",
+    videoSrc: "/videos/aerodrop.mp4",
+    posterSrc: "/images/aerodrop.png",
+    feedLabel: "OPTICAL_GUIDANCE // 5-FRAME LOCK",
     description:
-      "A real-time safety monitoring system combining YOLOv8, ByteTrack, PPE violation detection, and hazard-zone monitoring.",
-    features: [
-      "PPE violation detection",
-      "Multi-object tracking",
-      "Hazard-zone monitoring",
+      "Autonomous medical payload delivery simulation and optical terminal guidance platform combining CUDA-accelerated YOLO26n inference with a deterministic visual-lock state machine.",
+    metrics: [
+      { value: "99.5%", label: "mAP@50" },
+      { value: "5-Frame", label: "≤60 px Lock" },
+      { value: "1,068+", label: "Blackbox Logs" },
     ],
-    technologies: ["YOLOv8", "BYTETRACK", "REACT"],
-    github: "https://github.com/zakwanmunawar/worker-safety-system",
-  },
-  {
-    number: "03",
-    category: "AGRICULTURAL AI",
-    title: "AgriVision AI",
-    subtitle: "Pest Surveillance",
-    image: "/images/pest-detector.png",
-    description:
-      "An agricultural pest surveillance system using YOLO26 Nano, ByteTrack, MQTT telemetry, and a React monitoring console.",
-    features: [
-      "Pest detection and tracking",
-      "MQTT detection telemetry",
-      "Surveillance dashboard",
+    highlights: [
+      "Trained a single-class YOLO26n landing-marker detector and deployed it on ONNX Runtime (CUDA), achieving 99.5% mAP@50, 99.98% precision, and 100% recall at 640×640 input with NMS.",
+      "Engineered an optical guidance finite state machine (FSM) and HUD computing Euclidean pixel alignment error across transit, approach, and terminal phases.",
+      "Built a Streamlit Ground Control Station featuring a 42-step delivery corridor simulation, offline drone video replay, and a WAL-mode SQLite mission blackbox with CSV audit export.",
     ],
-    technologies: ["YOLO26 NANO", "FASTAPI", "MQTT"],
-    github:
-      "https://github.com/zakwanmunawar/agrivision-pest-surveillance",
-  },
-  {
-    number: "04",
-    category: "SMART CITY AI",
-    title: "Manhole Detection",
-    subtitle: "& Open Drain Detection",
-    image: "/images/prj96-manhole.png",
-    description:
-      "An AI-assisted urban hazard reporting prototype with YOLO inference, geographic tagging, and repair-priority scoring.",
-    features: [
-      "Manhole and drain detection",
-      "Geographic coordinate tagging",
-      "Hazard repair prioritization",
+    technologies: [
+      "YOLO26n",
+      "ONNX Runtime (CUDA)",
+      "OpenCV",
+      "NumPy",
+      "Streamlit",
+      "SQLite (WAL)",
     ],
-    technologies: ["YOLO", "FASTAPI", "OPENCV"],
-    github: "https://github.com/zakwanmunawar/Manhole-Detection",
+    github: "https://github.com/zakwanmunawar/Aerodrop",
   },
 ];
-
-type Project = (typeof projects)[number];
-
-const stackOffsets = ["160%", "54%", "-54%", "-160%"];
-const stackRotations = [-6, -3, 3, 6];
-
-function ProjectCard({
-  project,
-  index,
-}: {
-  project: Project;
-  index: number;
-}) {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  const rotateX = useSpring(
-    useTransform(mouseY, [-0.5, 0.5], [2, -2]),
-    { stiffness: 180, damping: 23 }
-  );
-
-  const rotateY = useSpring(
-    useTransform(mouseX, [-0.5, 0.5], [-2, 2]),
-    { stiffness: 180, damping: 23 }
-  );
-
-  function handleMouseMove(event: MouseEvent<HTMLElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-
-    mouseX.set((event.clientX - rect.left) / rect.width - 0.5);
-    mouseY.set((event.clientY - rect.top) / rect.height - 0.5);
-  }
-
-  function handleMouseLeave() {
-    mouseX.set(0);
-    mouseY.set(0);
-  }
-
-  return (
-    <motion.article
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      initial={{
-  x: 0,
-  y: 24,
-  scale: 0.94,
-  rotate: 0,
-  opacity: 1,
-  zIndex: 40 - index,
-}}
-      whileInView={{
-        x: "0%",
-        y: 0,
-        scale: 1,
-        rotate: 0,
-        zIndex: index + 1,
-      }}
-      whileHover={{
-        scale: 1.09,
-        y: -13,
-        zIndex: 50,
-        transition: {
-          type: "spring",
-          stiffness: 280,
-          damping: 22,
-        },
-      }}
-      viewport={{ once: true, amount: 0.18 }}
-      transition={{
-        type: "spring",
-        stiffness: 220,
-        damping: 21,
-        mass: 0.8,
-        delay: index * 0.065,
-      }}
-      style={{
-        rotateX,
-        rotateY,
-        transformPerspective: 1200,
-        transformStyle: "preserve-3d",
-      }}
-      className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b1220] shadow-[0_12px_40px_rgba(0,0,0,0.22)] transition-[border-color,box-shadow] duration-300 hover:border-blue-300/50 hover:shadow-[0_24px_65px_rgba(37,99,235,0.24)]"
-    >
-      {/* Card header */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 font-mono text-xs text-blue-300">
-            {project.number}
-          </span>
-
-          <span className="h-3 w-px shrink-0 bg-white/15" />
-
-          <span className="truncate font-mono text-[9px] tracking-wider text-white/45">
-            {project.category}
-          </span>
-        </div>
-
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400 transition-all duration-300 group-hover:scale-150 group-hover:bg-cyan-300" />
-      </div>
-
-      {/* Project image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#070c16]">
-        <Image
-          src={project.image}
-          alt={`${project.title} project preview`}
-          fill
-          sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw"
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-        />
-
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070c16]/65 via-transparent to-blue-950/10" />
-
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(37,99,235,0.25),transparent_70%)] opacity-40 transition-opacity duration-500 group-hover:opacity-100" />
-
-        {/* Image corner markers */}
-        <div className="pointer-events-none absolute inset-3 rounded-xl border border-white/10 transition-colors duration-300 group-hover:border-blue-300/30" />
-
-        <span className="absolute bottom-5 left-5 font-mono text-[9px] tracking-widest text-white/70">
-          PROJECT_{project.number}
-        </span>
-      </div>
-
-      {/* Details */}
-      <div className="flex flex-1 flex-col p-4 ">
-        <div className="flex-1">
-          <h3 className="font-mono text-lg font-semibold leading-snug tracking-tight text-white transition-colors duration-300 group-hover:text-blue-200">
-            {project.title}
-          </h3>
-
-          {project.subtitle && (
-            <p className="mt-1 font-mono text-[10px] text-blue-300/70">
-              {project.subtitle}
-            </p>
-          )}
-
-          <p className="mt-3 text-xs leading-5 text-white/50">
-            {project.description}
-          </p>
-
-          <div className="mt-4 space-y-2">
-            {project.features.map((feature) => (
-              <div
-                key={feature}
-                className="flex items-start gap-2 text-[10px] leading-5 text-white/60"
-              >
-                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-blue-400 transition-colors group-hover:bg-cyan-300" />
-                {feature}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Technology tags */}
-        <div className="mt-5 flex flex-wrap gap-1.5">
-          {project.technologies.map((technology) => (
-            <span
-              key={technology}
-              className="rounded-md border border-blue-300/15 bg-blue-400/[0.04] px-2 py-1.5 font-mono text-[8px] tracking-wide text-blue-100/70 transition-colors duration-300 group-hover:border-blue-300/30"
-            >
-              {technology}
-            </span>
-          ))}
-        </div>
-
-        
-      </div>
-
-      {/* Blue highlight on hover */}
-      <div className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-400/0 to-transparent transition-all duration-300 group-hover:via-cyan-300/80" />
-    </motion.article>
-  );
-}
 
 export default function ProjectSection() {
   return (
     <section
       id="work"
-      className="relative isolate border-t border-white/[0.08] bg-[#0b1220] px-5 py-24 sm:px-6 sm:py-28 lg:py-32"
+      className="relative isolate border-t border-white/10 bg-[#08090A] px-5 py-24 sm:px-6 sm:py-28 lg:py-32"
     >
-      {/* Background lighting and grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at 10% 20%, rgba(37,99,235,0.18), transparent 35%), radial-gradient(ellipse at 90% 55%, rgba(14,165,233,0.10), transparent 35%), linear-gradient(rgba(148,163,184,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.035) 1px, transparent 1px)",
-          backgroundSize: "auto, auto, 48px 48px, 48px 48px",
-        }}
-      />
-
       <div className="mx-auto max-w-7xl">
-        <Reveal className="mb-12 max-w-3xl sm:mb-16">
+        <Reveal className="mb-14 max-w-3xl sm:mb-20">
           <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.18em] text-cyan-300 sm:text-xs">
             <span className="h-px w-8 bg-cyan-300/70" />
             SELECTED WORK
-            <span className="text-white/30">// 04 PROJECTS</span>
+            <span className="text-white/30">// 02 PROJECTS</span>
           </div>
 
-          <h2 className="mt-5 text-4xl font-semibold tracking-[-0.055em] text-white sm:text-5xl lg:text-7xl">
+          <h2 className="mt-5 text-4xl font-semibold tracking-[-0.055em] text-white sm:text-5xl lg:text-6xl">
             Systems built
             <span className="text-blue-400">.</span>
           </h2>
 
           <p className="mt-5 max-w-2xl text-sm leading-7 text-white/50 sm:text-base sm:leading-8">
-            Computer vision and AI systems engineered for detection,
-            tracking, automation, and real-world monitoring.
+            End-to-end computer vision pipelines engineered for real-time edge
+            inference, spatial tracking, and industrial reliability.
           </p>
         </Reveal>
 
-        {/* Four cards: one row on desktop */}
-        <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5 xl:gap-6">
+        {/* Two stacked wide split showcases */}
+        <div className="space-y-12 lg:space-y-16">
           {projects.map((project, index) => (
-            <div key={project.number} className="relative h-full min-w-0">
-              <ProjectCard project={project} index={index} />
-            </div>
+            <motion.article
+              key={project.title}
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{
+                duration: 0.6,
+                delay: index * 0.08,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e12] p-6 transition-colors duration-300 hover:border-blue-400/40 sm:p-8 lg:p-10"
+            >
+              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+                {/* 16:9 Looping Video Preview */}
+                <div className="lg:col-span-7">
+                  <ProjectVisual
+                    videoSrc={project.videoSrc}
+                    posterSrc={project.posterSrc}
+                    label={project.feedLabel}
+                  />
+                </div>
+
+                {/* Technical Breakdown & Metrics */}
+                <div className="flex flex-col lg:col-span-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="font-mono text-[11px] tracking-[0.16em] text-cyan-300/90">
+                      {project.category}
+                    </span>
+
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.03] px-3 py-1.5 font-mono text-xs text-white/80 transition hover:border-blue-400/60 hover:bg-blue-500/10 hover:text-white"
+                    >
+                      GitHub
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+
+                  <h3 className="mt-3 font-mono text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    {project.title}
+                  </h3>
+
+                  <p className="mt-1 font-mono text-xs text-blue-300/80">
+                    {project.subtitle}
+                  </p>
+
+                  <p className="mt-4 text-sm leading-6 text-white/60">
+                    {project.description}
+                  </p>
+
+                  {/* Metrics strip */}
+                  <div className="mt-5 grid grid-cols-3 gap-2.5 border-y border-white/10 py-3.5">
+                    {project.metrics.map((metric) => (
+                      <div key={metric.label}>
+                        <div className="font-mono text-base font-bold text-white sm:text-lg">
+                          {metric.value}
+                        </div>
+                        <div className="font-mono text-[10px] tracking-wider text-white/45">
+                          {metric.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Key engineering bullets */}
+                  <ul className="mt-4 space-y-2.5">
+                    {project.highlights.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2.5 text-xs leading-5 text-white/65"
+                      >
+                        <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Tech stack pills */}
+                  <div className="mt-5 flex flex-wrap gap-1.5">
+                    {project.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded border border-blue-300/15 bg-blue-400/[0.05] px-2.5 py-1 font-mono text-[10px] text-blue-100/75"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.article>
           ))}
         </div>
-
-        
       </div>
     </section>
   );
