@@ -1,0 +1,19 @@
+{
+  "source": "c:\\Users\\Zakwan\\Desktop\\zakwan-portfolio\\public\\images\\ZV.jpeg",
+  "source_size": [
+    1080,
+    1920
+  ],
+  "crop_box": [
+    0,
+    268,
+    1080,
+    1651
+  ],
+  "cropped_size": [
+    1080,
+    1383
+  ],
+  "threshold": 12,
+  "step": 2
+}

@@ -27,7 +27,7 @@ const contactLinks = [
   {
     title: "EMAIL",
     description: "Get in touch about computer vision and AI.",
-    href: "mailto:zakwan1292003@gmail.com",
+    href: "mailto:zakwanmmohammed09@gmail.com",
     external: false,
     featured: false,
   },
